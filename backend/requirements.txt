@@ -14,3 +14,6 @@ deep-translator>=1.11
 Pillow>=10.4
 requests>=2.32
 gTTS>=2.5
+psycopg[binary]>=3.2
+gunicorn
+whitenoise
