@@ -1,0 +1,6 @@
+datasets>=2.19.0
+pandas>=2.2.0
+numpy>=1.26.0
+opencv-python>=4.9.0
+mediapipe>=0.10.14
+tqdm>=4.66.0
