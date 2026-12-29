@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -25,7 +26,13 @@ def register_view(request):
     serializer = RegisterSerializer(data=request.data)
     if not serializer.is_valid():
         return Response({"errors": serializer.errors, "error": _first_error(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
-    user = serializer.save()
+    try:
+        user = serializer.save()
+    except IntegrityError:
+        return Response(
+            {"error": "An account with this username or email already exists."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
     return Response(
         {"ok": True, "message": "Account created successfully.", "user": UserSerializer(user).data},
         status=status.HTTP_201_CREATED,
@@ -40,7 +47,10 @@ def profile_view(request):
     serializer = UserSerializer(request.user, data=request.data, partial=True)
     if not serializer.is_valid():
         return Response({"errors": serializer.errors, "error": _first_error(serializer.errors)}, status=status.HTTP_400_BAD_REQUEST)
-    serializer.save()
+    try:
+        serializer.save()
+    except IntegrityError:
+        return Response({"error": "An account with this email already exists."}, status=status.HTTP_400_BAD_REQUEST)
     return Response({"ok": True, "user": serializer.data})
 
 

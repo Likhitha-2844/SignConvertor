@@ -28,6 +28,17 @@ class UserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "username", "role", "is_admin", "is_active", "created_at", "updated_at"]
 
+    def validate_email(self, value):
+        if value is None or not str(value).strip():
+            return None
+        value = str(value).strip().lower()
+        qs = User.objects.filter(email__iexact=value)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("An account with this email already exists.")
+        return value
+
     def get_role_display(self, obj):
         if obj.role_ref:
             return obj.role_ref.display_name
@@ -51,9 +62,9 @@ class RegisterSerializer(serializers.ModelSerializer):
         return value
 
     def validate_email(self, value):
-        if not value:
+        if value is None or not str(value).strip():
             return None
-        value = value.strip().lower()
+        value = str(value).strip().lower()
         if User.objects.filter(email__iexact=value).exists():
             raise serializers.ValidationError("An account with this email already exists.")
         return value
@@ -68,15 +79,18 @@ class RegisterSerializer(serializers.ModelSerializer):
         from .models import UserRole
 
         role_ref = UserRole.objects.filter(name="user").first()
-        user = User.objects.create_user(
+        email = validated_data.get("email")
+        email = email.strip().lower() if email and email.strip() else None
+        user = User(
             username=validated_data["username"],
-            email=validated_data.get("email") or None,
-            password=validated_data["password"],
+            email=email,
             full_name=validated_data.get("full_name", "").strip(),
             preferred_language=validated_data.get("preferred_language", "en"),
             role="user",
             role_ref=role_ref,
         )
+        user.set_password(validated_data["password"])
+        user.save()
         return user
 
 
